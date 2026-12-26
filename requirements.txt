@@ -1,0 +1,21 @@
+# Install PyTorch CUDA first (compatible with NVIDIA Driver 560.94 / CUDA 12.4-12.6):
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+diffusers>=0.32.0,<0.37.0
+transformers>=4.45.0,<5.0.0
+accelerate>=1.0.0,<2.0.0
+safetensors>=0.4.5,<1.0.0
+huggingface_hub>=0.25.0,<1.0.0
+einops>=0.8.0,<1.0.0
+numpy>=1.26.0,<3.0.0
+scipy>=1.13.0,<2.0.0
+Pillow>=10.4.0,<13.0.0
+opencv-python-headless>=4.9.0,<5.0.0
+tqdm>=4.66.0,<5.0.0
+matplotlib>=3.8.0,<4.0.0
+onnxruntime-gpu>=1.18.0,<2.0.0
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+python-multipart>=0.0.20,<1.0.0
+filelock>=3.16.0
+psutil>=6.0.0
+requests>=2.32.0

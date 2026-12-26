@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Group 8 · Virtual Try-On Multi-Model Demo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111318'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='28'%3EG8%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=2" />
+  <script src="/static/app.js?v=2" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">G8</span>
+        <div>
+          <div class="brand-title">Virtual Try-On <strong>Arena</strong></div>
+          <div class="brand-sub">Group 8 · GP-VTON · CatVTON · FASHN v1.5</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Điều hướng chính">
+        <button class="nav-tab active" data-tab="demo">Phòng thử đồ</button>
+        <button class="nav-tab" data-tab="benchmark">So sánh &amp; Benchmark</button>
+        <button class="nav-tab" data-tab="history">Lịch sử (<span id="historyCount">0</span>)</button>
+      </nav>
+
+      <div class="gpu-pill" id="gpuPill">
+        <span class="dot"></span>
+        <span id="gpuLabel">Đang kiểm tra GPU...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: LIVE DEMO STUDIO -->
+    <section id="tab-demo" class="tab-panel active">
+      <div class="hero-bar">
+        <div>
+          <span class="eyebrow">MULTI-MODEL VIRTUAL TRY-ON · 512 × 384 SHARED PROTOCOL</span>
+          <h1>Thử đồ trực tiếp &amp; đối chiếu 3 mô hình</h1>
+          <p class="subtitle">
+            Tải lên ảnh người mẫu và ảnh trang phục phẳng (flat-lay). Hệ thống tự động tiền xử lý đồng bộ (SegFormer, ViTPose, DensePose, DWPose) và sinh kết quả từ từng mô hình đã huấn luyện.
+          </p>
+        </div>
+      </div>
+
+      <!-- Preset samples bar (shown when samples exist) -->
+      <div class="presets-bar" id="presetsBar" hidden>
+        <div class="presets-head">
+          <span class="presets-title">Mẫu demo nhanh</span>
+          <span class="presets-hint">Chọn 1 cặp mẫu có sẵn hoặc tải ảnh riêng bên dưới</span>
+        </div>
+        <div class="presets-list" id="presetsList"></div>
+      </div>
+
+      <!-- Input & Configuration Panel -->
+      <div class="studio-grid">
+        <div class="panel input-panel">
+          <div class="panel-head">
+            <h2>1. Đầu vào &amp; Cấu hình</h2>
+            <div class="cat-pills" id="categoryPills" role="radiogroup" aria-label="Danh mục trang phục">
+              <button type="button" class="cat-pill active" data-cat="mens-upperwear">Áo nam</button>
+              <button type="button" class="cat-pill" data-cat="womens-upperwear">Áo nữ</button>
+              <button type="button" class="cat-pill" data-cat="mens-lowerwear">Quần nam</button>
+              <button type="button" class="cat-pill" data-cat="womens-lowerwear">Quần nữ</button>
+            </div>
+          </div>
+
+          <div class="upload-pair">
+            <!-- Person Upload -->
+            <div class="upload-card" id="personDropZone">
+              <div class="upload-card-head">
+                <span class="card-label">Ảnh người mẫu</span>
+                <label class="file-btn">
+                  Chọn ảnh
+                  <input id="personInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+              </div>
+              <div class="stage-box" id="personStage">
+                <div class="drop-placeholder" id="personPlaceholder">
+                  <div class="drop-icon">👤</div>
+                  <div>Kéo thả hoặc bấm <strong>Chọn ảnh</strong></div>
+                  <small>Khuyến nghị ảnh 1 người, tỷ lệ 3:4</small>
+                </div>
+                <img id="personPreview" alt="Ảnh người mẫu" hidden />
+                <canvas id="maskCanvas" width="384" height="512" hidden></canvas>
+                <span class="tag-pill">PERSON</span>
+              </div>
+            </div>
+
+            <!-- Garment Upload -->
+            <div class="upload-card" id="garmentDropZone">
+              <div class="upload-card-head">
+                <span class="card-label">Ảnh trang phục</span>
+                <label class="file-btn">
+                  Chọn ảnh
+                  <input id="garmentInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+              </div>
+              <div class="stage-box" id="garmentStage">
+                <div class="drop-placeholder" id="garmentPlaceholder">
+                  <div class="drop-icon">👕</div>
+                  <div>Kéo thả hoặc bấm <strong>Chọn ảnh</strong></div>
+                  <small>Ảnh sản phẩm phẳng (flat-lay) nền sáng</small>
+                </div>
+                <img id="garmentPreview" alt="Ảnh trang phục" hidden />
+                <span class="tag-pill">GARMENT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Manual Mask Drawer -->
+          <details class="accordion" id="maskDrawer">
+            <summary>
+              <span>Vùng thay trang phục (Agnostic Mask)</span>
+              <span class="summary-badge" id="maskModeBadge">Tự động (SegFormer + ViTPose)</span>
+            </summary>
+            <div class="accordion-body">
+              <p class="help-text">
+                Mặc định hệ thống tự nhận diện vùng áo/quần dùng chung cho cả 3 mô hình. Nếu muốn vẽ tay vùng cần thay, bật chế độ vẽ bên dưới hoặc tải mask trắng-đen.
+              </p>
+              <div class="mask-toolbar">
+                <label class="toggle-chip"><input type="checkbox" id="drawMaskToggle" /> Vẽ vùng thay</label>
+                <label class="toggle-chip"><input type="checkbox" id="eraseMaskToggle" /> Tẩy</label>
+                <label class="brush-ctrl">Cỡ cọ <input type="range" id="brushSize" min="8" max="64" value="28" /></label>
+                <button type="button" class="btn-ghost" id="clearMaskBtn">Về tự động</button>
+                <label class="btn-ghost file-inline">
+                  Tải mask
+                  <input id="maskFileInput" type="file" accept="image/png,image/jpeg" hidden />
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <!-- Model Selection -->
+          <div class="model-selector">
+            <div class="selector-title">Chọn mô hình chạy thử</div>
+            <div class="model-checks">
+              <label class="model-check-card model-gpvton">
+                <input type="checkbox" name="modelSelect" value="gpvton" checked />
+                <div class="mc-body">
+                  <div class="mc-top">
+                    <strong>GP-VTON</strong>
+                    <span class="status-dot" id="assetDot-gpvton" title="Trạng thái checkpoint"></span>
+                  </div>
+                  <span class="mc-sub">GAN 2-stage · Scratch</span>
+                </div>
+              </label>
+
+              <label class="model-check-card model-catvton">
+                <input type="checkbox" name="modelSelect" value="catvton" checked />
+                <div class="mc-body">
+                  <div class="mc-top">
+                    <strong>CatVTON</strong>
+                    <span class="status-dot" id="assetDot-catvton" title="Trạng thái checkpoint"></span>
+                  </div>
+                  <span class="mc-sub">SD1.5 · LoRA v3 (50%)</span>
+                </div>
+              </label>
+
+              <label class="model-check-card model-fashn">
+                <input type="checkbox" name="modelSelect" value="fashn" checked />
+                <div class="mc-body">
+                  <div class="mc-top">
+                    <strong>FASHN v1.5</strong>
+                    <span class="status-dot" id="assetDot-fashn" title="Trạng thái checkpoint"></span>
+                  </div>
+                  <span class="mc-sub">MMDiT · LoRA 37.8k</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Advanced Inference Controls -->
+          <details class="accordion">
+            <summary>
+              <span>Tham số suy luận nâng cao</span>
+              <span class="summary-badge">Chuẩn benchmark nhóm</span>
+            </summary>
+            <div class="accordion-body adv-grid">
+              <label class="field">
+                <span>Seed</span>
+                <input type="number" id="seedInput" value="42" min="0" max="2147483647" />
+              </label>
+              <label class="field">
+                <span>CatVTON Steps</span>
+                <input type="number" id="catvtonSteps" value="25" min="10" max="50" />
+              </label>
+              <label class="field">
+                <span>CatVTON Guidance</span>
+                <input type="number" id="catvtonGuidance" value="2.5" min="1" max="8" step="0.5" />
+              </label>
+              <label class="field">
+                <span>CatVTON LoRA Scale</span>
+                <select id="catvtonLoraScale">
+                  <option value="0.5" selected>0.5 (Hiệu chuẩn HD)</option>
+                  <option value="1.0">1.0 (100% LoRA)</option>
+                  <option value="0.0">0.0 (CatVTON Mix gốc)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>CatVTON Độ phân giải</span>
+                <select id="catvtonQuality">
+                  <option value="standard" selected>512 × 384 (Chuẩn so sánh)</option>
+                  <option value="high">1024 × 768 (Chế độ HD)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>FASHN Steps</span>
+                <input type="number" id="fashnSteps" value="20" min="10" max="40" />
+              </label>
+              <label class="field">
+                <span>FASHN Guidance</span>
+                <input type="number" id="fashnGuidance" value="1.5" min="1" max="5" step="0.1" />
+              </label>
+            </div>
+          </details>
+
+          <button type="button" class="btn-primary" id="runBtn">
+            <span id="runBtnText">Chạy thử đồ qua các mô hình</span>
+            <span class="spark">✦</span>
+          </button>
+
+          <div class="error-banner" id="errorBanner" hidden></div>
+        </div>
+
+        <!-- Output Comparison Panel -->
+        <div class="panel output-panel">
+          <div class="panel-head">
+            <div>
+              <h2>2. Kết quả sinh ảnh theo từng mô hình</h2>
+              <p class="panel-sub" id="runMetaSubtitle">Ảnh đầu ra sẽ hiển thị ngay khi từng mô hình hoàn tất</p>
+            </div>
+            <div class="output-actions">
+              <button type="button" class="btn-secondary" id="compareModalBtn" hidden>So sánh thanh trượt</button>
+              <a class="btn-secondary" id="downloadStripBtn" download="vton-comparison.png" hidden>Tải ảnh ghép 5 cột</a>
+            </div>
+          </div>
+
+          <!-- Live Overall Progress -->
+          <div class="progress-card" id="progressCard" hidden>
+            <div class="progress-head">
+              <span id="progressMessage">Đang khởi tạo...</span>
+              <span class="mono" id="progressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+
+          <!-- 3 Model Cards Side-by-Side -->
+          <div class="results-grid" id="resultsGrid">
+            <!-- GP-VTON Card -->
+            <article class="result-card card-gpvton" data-model="gpvton">
+              <div class="rc-header">
+                <div>
+                  <span class="rc-badge badge-gpvton">GAN · 2 giai đoạn</span>
+                  <h3>GP-VTON (Scratch)</h3>
+                </div>
+                <span class="rc-state" id="state-gpvton">Sẵn sàng</span>
+              </div>
+              <div class="rc-stage" id="stage-gpvton">
+                <div class="rc-empty">
+                  <span class="rc-empty-icon">⚡</span>
+                  <p>AFWM Warper + ResUNet<br /><small>125,3M tham số · Tốc độ cao</small></p>
+                </div>
+                <img id="img-gpvton" alt="Kết quả GP-VTON" hidden />
+              </div>
+              <div class="rc-footer">
+                <div class="rc-metrics" id="metrics-gpvton">
+                  <span>Tốc độ: <strong>—</strong></span>
+                  <span>VRAM: <strong>—</strong></span>
+                </div>
+                <div class="rc-btns">
+                  <button type="button" class="icon-btn" data-zoom="gpvton" title="Phóng to / So sánh" hidden>🔍</button>
+                  <a class="icon-btn" id="dl-gpvton" download="gpvton.png" title="Tải ảnh" hidden>⬇</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- CatVTON Card -->
+            <article class="result-card card-catvton" data-model="catvton">
+              <div class="rc-header">
+                <div>
+                  <span class="rc-badge badge-catvton">Latent Diffusion</span>
+                  <h3>CatVTON (LoRA v3)</h3>
+                </div>
+                <span class="rc-state" id="state-catvton">Sẵn sàng</span>
+              </div>
+              <div class="rc-stage" id="stage-catvton">
+                <div class="rc-empty">
+                  <span class="rc-empty-icon">◆</span>
+                  <p>SD 1.5 Inpainting + CatVTON Mix<br /><small>4 LoRA chuyên biệt · Nhẹ VRAM</small></p>
+                </div>
+                <img id="img-catvton" alt="Kết quả CatVTON" hidden />
+              </div>
+              <div class="rc-footer">
+                <div class="rc-metrics" id="metrics-catvton">
+                  <span>Tốc độ: <strong>—</strong></span>
+                  <span>VRAM: <strong>—</strong></span>
+                </div>
+                <div class="rc-btns">
+                  <button type="button" class="icon-btn" data-zoom="catvton" title="Phóng to / So sánh" hidden>🔍</button>
+                  <a class="icon-btn" id="dl-catvton" download="catvton.png" title="Tải ảnh" hidden>⬇</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- FASHN Card -->
+            <article class="result-card card-fashn" data-model="fashn">
+              <div class="rc-header">
+                <div>
+                  <span class="rc-badge badge-fashn">Pixel-Space MMDiT</span>
+                  <h3>FASHN VTON v1.5</h3>
+                </div>
+                <span class="rc-state" id="state-fashn">Sẵn sàng</span>
+              </div>
+              <div class="rc-stage" id="stage-fashn">
+                <div class="rc-empty">
+                  <span class="rc-empty-icon">★</span>
+                  <p>Rectified Flow Matching · No VAE<br /><small>LoRA step 37.800 · Sắc nét tối đa</small></p>
+                </div>
+                <img id="img-fashn" alt="Kết quả FASHN VTON v1.5" hidden />
+              </div>
+              <div class="rc-footer">
+                <div class="rc-metrics" id="metrics-fashn">
+                  <span>Tốc độ: <strong>—</strong></span>
+                  <span>VRAM: <strong>—</strong></span>
+                </div>
+                <div class="rc-btns">
+                  <button type="button" class="icon-btn" data-zoom="fashn" title="Phóng to / So sánh" hidden>🔍</button>
+                  <a class="icon-btn" id="dl-fashn" download="fashn_v15.png" title="Tải ảnh" hidden>⬇</a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Intermediate Preprocessing Artifacts Drawer -->
+          <details class="accordion artifacts-drawer" id="artifactsDrawer" hidden>
+            <summary>
+              <span>Đầu ra trung gian tiền xử lý (Mask · DensePose · Parsing · DWPose · Warped Cloth)</span>
+              <span class="summary-badge" id="artifactsCount">0 ảnh</span>
+            </summary>
+            <div class="artifacts-grid" id="artifactsGrid"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRESENTATION BENCHMARK & ARCHITECTURE -->
+    <section id="tab-benchmark" class="tab-panel">
+      <div class="hero-bar">
+        <div>
+          <span class="eyebrow">TỔNG HỢP TỪ SLIDE THUYẾT TRÌNH · VTON - FINAL</span>
+          <h1>So sánh định lượng &amp; kiến trúc 3 mô hình</h1>
+          <p class="subtitle">
+            Đánh giá đồng bộ trên 1.200 mẫu test (300 mẫu/nhóm × 4 nhóm, seed 20261126), chuẩn độ phân giải 512 × 384 và cùng quy ước Agnostic Mask.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel table-panel">
+        <div class="panel-head">
+          <h2>Bảng kết quả định lượng (Slide 41 · GPU Tesla T4)</h2>
+          <span class="chip-note">Ô tô xanh = tốt nhất mỗi chỉ số</span>
+        </div>
+        <div class="table-wrap">
+          <table class="bench-table" id="benchTable">
+            <thead>
+              <tr>
+                <th>Mô hình</th>
+                <th>SSIM ↑<br /><small>(Paired)</small></th>
+                <th>LPIPS ↓<br /><small>(Paired)</small></th>
+                <th>LPIPS Crop ↓<br /><small>(Vùng đồ)</small></th>
+                <th>Outside L1 ↓<br /><small>(Bảo toàn)</small></th>
+                <th>FID ↓<br /><small>(Paired)</small></th>
+                <th>FID ↓<br /><small>(Unpaired)</small></th>
+                <th>KID ↓<br /><small>(Unpaired)</small></th>
+                <th>CLIP-I ↑<br /><small>(Unpaired)</small></th>
+                <th>Tốc độ ↓<br /><small>(T4, s)</small></th>
+                <th>VRAM ↓<br /><small>(GB)</small></th>
+              </tr>
+            </thead>
+            <tbody id="benchTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-footnote">
+          * GP-VTON chỉ đo thời gian phần core (Warper + Generator), chưa tính bước tiền xử lý SegFormer + DensePose.
+          Trên GPU Ampere hỗ trợ BF16 như RTX 3060, FASHN v1.5 chạy nhanh hơn nhiều lần so với Tesla T4 (chỉ có FP16).
+        </p>
+      </div>
+
+      <div class="arch-cards" id="archCards"></div>
+
+      <div class="panel team-panel">
+        <div class="panel-head">
+          <h2>Thành viên &amp; Phân công — Group 8</h2>
+          <span class="chip-note" id="datasetChip">VTON-Synthetic-Pairs</span>
+        </div>
+        <div class="team-grid" id="teamGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RUN HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="hero-bar">
+        <div>
+          <span class="eyebrow">LỊCH SỬ PHIÊN CHẠY CỤC BỘ</span>
+          <h1>Các kết quả so sánh đã lưu</h1>
+          <p class="subtitle">Bấm vào một phiên chạy để mở lại toàn bộ ảnh đối chiếu 3 mô hình và các bản đồ tiền xử lý ngay lập tức.</p>
+        </div>
+      </div>
+      <div class="history-grid" id="historyGrid"></div>
+    </section>
+  </main>
+
+  <!-- Interactive Before/After & Model-to-Model Comparison Modal -->
+  <div class="modal-backdrop" id="compareModal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>So sánh trực tiếp</h3>
+        <div class="modal-selects">
+          <label>Bên trái
+            <select id="cmpLeftSelect"></select>
+          </label>
+          <span class="vs-sep">vs</span>
+          <label>Bên phải
+            <select id="cmpRightSelect"></select>
+          </label>
+        </div>
+        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Đóng">✕</button>
+      </div>
+      <div class="slider-stage" id="sliderStage">
+        <img id="cmpRightImg" alt="Ảnh phải" />
+        <div class="slider-clip" id="sliderClip">
+          <img id="cmpLeftImg" alt="Ảnh trái" />
+        </div>
+        <div class="slider-divider" id="sliderDivider">
+          <div class="slider-knob">◀ ▶</div>
+        </div>
+        <span class="slider-tag left" id="cmpLeftLabel">Ảnh gốc</span>
+        <span class="slider-tag right" id="cmpRightLabel">Kết quả</span>
+        <input type="range" id="compareRange" min="0" max="100" value="50" aria-label="Thanh trượt so sánh" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>

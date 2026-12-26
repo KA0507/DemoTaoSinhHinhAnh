@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sample_mens-upperwear",
+    "title": "Áo nam · Unpaired Demo",
+    "category": "mens-upperwear",
+    "category_label": "Áo nam",
+    "person": "mens-upperwear_person.png",
+    "garment": "mens-upperwear_garment.png"
+  },
+  {
+    "id": "sample_womens-upperwear",
+    "title": "Áo nữ · Unpaired Demo",
+    "category": "womens-upperwear",
+    "category_label": "Áo nữ",
+    "person": "womens-upperwear_person.png",
+    "garment": "womens-upperwear_garment.png"
+  },
+  {
+    "id": "sample_mens-lowerwear",
+    "title": "Quần nam · Unpaired Demo",
+    "category": "mens-lowerwear",
+    "category_label": "Quần nam",
+    "person": "mens-lowerwear_person.png",
+    "garment": "mens-lowerwear_garment.png"
+  },
+  {
+    "id": "sample_womens-lowerwear",
+    "title": "Quần nữ · Unpaired Demo",
+    "category": "womens-lowerwear",
+    "category_label": "Quần nữ",
+    "person": "womens-lowerwear_person.png",
+    "garment": "womens-lowerwear_garment.png"
+  }
+]

@@ -1,0 +1,37 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Local caches & environment overrides
+.cache/
+.env
+
+# Large downloaded base weights & third-party vendor repos (installed by setup.ps1 / setup.sh)
+models/
+vendor/
+
+# Trained model checkpoints (placed locally by user — too large for Git)
+checkpoints/*
+!checkpoints/.gitkeep
+*.pth
+*.pt
+*.safetensors
+*.onnx
+*.torchscript
+*.ckpt
+*.bin
+
+# Runtime outputs & temporary uploads
+outputs/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
